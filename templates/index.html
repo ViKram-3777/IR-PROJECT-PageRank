@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PageRank Blogger Ranking System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .header h1 {
+            color: #667eea;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .info-box {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+
+        .controls {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 30px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .control-group {
+            margin-bottom: 20px;
+        }
+
+        .control-group label {
+            display: block;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 8px;
+        }
+
+        .control-group input[type="range"] {
+            width: 100%;
+            height: 8px;
+            border-radius: 5px;
+            background: #ddd;
+            outline: none;
+        }
+
+        .control-group input[type="text"],
+        .control-group input[type="url"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        .control-group input[type="text"]:focus,
+        .control-group input[type="url"]:focus {
+            border-color: #667eea;
+            outline: none;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #218838;
+        }
+
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+            padding: 8px 16px;
+            font-size: 0.9em;
+        }
+
+        .btn-danger:hover {
+            background: #c82333;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        @media (max-width: 968px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .card h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .stat-item {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            color: #667eea;
+            font-size: 1.8em;
+            font-weight: bold;
+        }
+
+        .blogger-list {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        .blogger-item {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border-radius: 10px;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: transform 0.3s;
+        }
+
+        .blogger-item:hover {
+            transform: translateX(5px);
+        }
+
+        .blogger-rank {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.3em;
+            color: white;
+            flex-shrink: 0;
+        }
+
+        .rank-1 { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); }
+        .rank-2 { background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); }
+        .rank-3 { background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%); }
+        .rank-other { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+
+        .blogger-info {
+            flex: 1;
+            margin: 0 20px;
+        }
+
+        .blogger-name {
+            font-size: 1.2em;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .blogger-url {
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 5px;
+        }
+
+        .blogger-meta {
+            display: flex;
+            gap: 10px;
+            font-size: 0.85em;
+            color: #888;
+        }
+
+        .badge {
+            background: #667eea;
+            color: white;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.8em;
+        }
+
+        .blogger-score {
+            text-align: right;
+        }
+
+        .score-value {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .score-label {
+            color: #888;
+            font-size: 0.9em;
+        }
+
+        .form-section {
+            margin-bottom: 25px;
+        }
+
+        .algorithm-info {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-top: 30px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .algorithm-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .algo-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+        }
+
+        .algo-card h3 {
+            margin-bottom: 10px;
+            font-size: 1.1em;
+        }
+
+        .algo-card p {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+
+        .blogger-actions {
+            display: flex;
+            gap: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚀 PageRank Blogger Ranking System</h1>
+            <p>Analyze and rank bloggers based on their link network influence</p>
+            
+            <div class="info-box">
+                <strong>How it works:</strong> PageRank calculates blogger influence based on incoming links. 
+                A link from a high-ranked blogger contributes more than a link from a low-ranked blogger.
+                Add bloggers, define their connections, and calculate PageRank to see who's most influential!
+            </div>
+        </div>
+
+        <div class="grid">
+            <div>
+                <div class="card">
+                    <h2>➕ Add New Blogger</h2>
+                    <form method="POST" action="/add_blogger">
+                        <div class="form-section">
+                            <div class="control-group">
+                                <label>Blogger Name *</label>
+                                <input type="text" name="name" placeholder="e.g., TechCrunch" required>
+                            </div>
+                            <div class="control-group">
+                                <label>Website URL *</label>
+                                <input type="url" name="url" placeholder="https://example.com" required>
+                            </div>
+                            <div class="control-group">
+                                <label>Category</label>
+                                <input type="text" name="category" placeholder="e.g., Technology">
+                            </div>
+                            <button type="submit" class="btn btn-success" style="width: 100%;">Add Blogger</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="card" style="margin-top: 20px;">
+                    <h2>⚙️ PageRank Settings</h2>
+                    <form method="POST" action="/calculate_pagerank">
+                        <div class="control-group">
+                            <label>Damping Factor: <span id="damping-value">0.85</span></label>
+                            <input type="range" name="damping_factor" id="damping-factor" 
+                                   min="0.5" max="0.95" step="0.05" value="0.85">
+                            <small style="color: #666; display: block; margin-top: 5px;">
+                                Probability of following a link (Google uses 0.85)
+                            </small>
+                        </div>
+                        <div class="button-group" style="margin-top: 20px;">
+                            <button type="submit" class="btn btn-primary">Calculate PageRank</button>
+                            <button type="button" class="btn btn-secondary" 
+                                    onclick="document.getElementById('reset-form').submit()">Reset</button>
+                        </div>
+                    </form>
+                    <form id="reset-form" method="POST" action="/reset_pagerank" style="display: none;"></form>
+                </div>
+
+                <div class="card" style="margin-top: 20px;">
+                    <h2>📊 Network Statistics</h2>
+                    <div class="stats">
+                        <div class="stat-item">
+                            <div class="stat-label">Total Bloggers</div>
+                            <div class="stat-value">{{ stats.total_bloggers }}</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-label">Total Links</div>
+                            <div class="stat-value">{{ stats.total_links }}</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-label">Avg Links</div>
+                            <div class="stat-value">{{ stats.avg_links }}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>🏆 Blogger Rankings</h2>
+                {% if bloggers %}
+                    <div class="blogger-list">
+                        {% for blogger in bloggers %}
+                        <div class="blogger-item">
+                            <div class="blogger-rank {% if loop.index == 1 %}rank-1{% elif loop.index == 2 %}rank-2{% elif loop.index == 3 %}rank-3{% else %}rank-other{% endif %}">
+                                {{ loop.index }}
+                            </div>
+                            <div class="blogger-info">
+                                <div class="blogger-name">{{ blogger.name }}</div>
+                                <div class="blogger-url">{{ blogger.url }}</div>
+                                <div class="blogger-meta">
+                                    <span class="badge">{{ blogger.category }}</span>
+                                    <span>{{ blogger.links_to|length }} outgoing</span>
+                                </div>
+                            </div>
+                            <div class="blogger-score">
+                                <div class="score-value">{{ "%.2f"|format(blogger.pagerank * 100) }}%</div>
+                                <div class="score-label">PageRank</div>
+                            </div>
+                            <div class="blogger-actions">
+                                <a href="/blogger/{{ blogger.id }}" class="btn btn-primary" style="padding: 8px 16px; font-size: 0.9em;">
+                                    Manage Links
+                                </a>
+                                <form method="POST" action="/remove_blogger/{{ blogger.id }}" style="display: inline;">
+                                    <button type="submit" class="btn btn-danger" 
+                                            onclick="return confirm('Remove this blogger?')">
+                                        Remove
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="empty-state">
+                        <h3>No bloggers yet!</h3>
+                        <p>Add your first blogger to get started</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="algorithm-info">
+            <h2>📚 Understanding PageRank Algorithm</h2>
+            <div class="algorithm-grid">
+                <div class="algo-card">
+                    <h3>Formula</h3>
+                    <p>PR(A) = (1-d)/N + d × Σ(PR(Ti)/C(Ti))</p>
+                </div>
+                <div class="algo-card">
+                    <h3>Damping Factor</h3>
+                    <p>Represents the probability of following links vs random jumping to any page</p>
+                </div>
+                <div class="algo-card">
+                    <h3>Link Quality</h3>
+                    <p>Links from high-ranked bloggers contribute more weight to the target's PageRank</p>
+                </div>
+                <div class="algo-card">
+                    <h3>Iterations</h3>
+                    <p>Algorithm runs 30 iterations to allow PageRank values to converge to stable rankings</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Update damping factor display
+        const dampingSlider = document.getElementById('damping-factor');
+        const dampingValue = document.getElementById('damping-value');
+        
+        dampingSlider.addEventListener('input', function() {
+            dampingValue.textContent = this.value;
+        });
+    </script>
+</body>
+</html>

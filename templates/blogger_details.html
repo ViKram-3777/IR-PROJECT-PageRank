@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Links - {{ blogger.name }}</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .header h1 {
+            color: #667eea;
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+
+        .blogger-info {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 10px;
+            color: white;
+            margin-bottom: 20px;
+        }
+
+        .blogger-details {
+            flex: 1;
+        }
+
+        .blogger-name {
+            font-size: 1.5em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .blogger-url {
+            opacity: 0.9;
+            margin-bottom: 10px;
+        }
+
+        .blogger-stats {
+            display: flex;
+            gap: 20px;
+        }
+
+        .stat {
+            background: rgba(255,255,255,0.2);
+            padding: 10px 15px;
+            border-radius: 8px;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .btn-primary {
+            background: white;
+            color: #667eea;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+
+        @media (max-width: 968px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .card h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.3em;
+        }
+
+        .link-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        .link-item {
+            padding: 15px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: all 0.3s;
+            cursor: pointer;
+            border: 2px solid #e0e0e0;
+        }
+
+        .link-item:hover {
+            border-color: #667eea;
+        }
+
+        .link-item.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-color: #667eea;
+        }
+
+        .link-info {
+            flex: 1;
+        }
+
+        .link-name {
+            font-weight: 600;
+            font-size: 1.1em;
+            margin-bottom: 5px;
+        }
+
+        .link-url {
+            font-size: 0.85em;
+            opacity: 0.7;
+        }
+
+        .badge {
+            background: #667eea;
+            color: white;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.8em;
+        }
+
+        .link-item.active .badge {
+            background: rgba(255,255,255,0.3);
+        }
+
+        .incoming-item {
+            padding: 15px;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border-radius: 10px;
+            margin-bottom: 10px;
+        }
+
+        .incoming-name {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .incoming-url {
+            font-size: 0.85em;
+            color: #666;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #999;
+        }
+
+        .back-button {
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="back-button">
+            <a href="/" class="btn btn-primary">← Back to Rankings</a>
+        </div>
+
+        <div class="header">
+            <h1>🔗 Manage Links</h1>
+            <div class="blogger-info">
+                <div class="blogger-details">
+                    <div class="blogger-name">{{ blogger.name }}</div>
+                    <div class="blogger-url">{{ blogger.url }}</div>
+                    <div class="blogger-stats">
+                        <div class="stat">
+                            <strong>Category:</strong> {{ blogger.category }}
+                        </div>
+                        <div class="stat">
+                            <strong>PageRank:</strong> {{ "%.2f"|format(blogger.pagerank * 100) }}%
+                        </div>
+                        <div class="stat">
+                            <strong>Outgoing:</strong> {{ blogger.links_to|length }}
+                        </div>
+                        <div class="stat">
+                            <strong>Incoming:</strong> {{ incoming|length }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid">
+            <div class="card">
+                <h2>📤 Outgoing Links (Links To)</h2>
+                <p style="color: #666; margin-bottom: 20px; font-size: 0.9em;">
+                    Click on a blogger to toggle the link. Active links are highlighted in purple.
+                </p>
+                {% if all_bloggers|length > 1 %}
+                    <div class="link-list">
+                        {% for target in all_bloggers %}
+                            {% if target.id != blogger.id %}
+                                <div class="link-item {% if target.id in blogger.links_to %}active{% endif %}" 
+                                     onclick="toggleLink({{ blogger.id }}, {{ target.id }}, this)">
+                                    <div class="link-info">
+                                        <div class="link-name">{{ target.name }}</div>
+                                        <div class="link-url">{{ target.url }}</div>
+                                    </div>
+                                    <span class="badge">{{ target.category }}</span>
+                                </div>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="empty-state">
+                        <p>No other bloggers available to link to.</p>
+                        <p style="font-size: 0.9em; margin-top: 10px;">Add more bloggers from the main page.</p>
+                    </div>
+                {% endif %}
+            </div>
+
+            <div class="card">
+                <h2>📥 Incoming Links (Linked By)</h2>
+                <p style="color: #666; margin-bottom: 20px; font-size: 0.9em;">
+                    These bloggers are linking to {{ blogger.name }}. Incoming links increase PageRank!
+                </p>
+                {% if incoming %}
+                    <div class="link-list">
+                        {% for source in incoming %}
+                            <div class="incoming-item">
+                                <div class="incoming-name">{{ source.name }}</div>
+                                <div class="incoming-url">{{ source.url }}</div>
+                                <div style="margin-top: 8px; display: flex; gap: 10px; align-items: center;">
+                                    <span class="badge">{{ source.category }}</span>
+                                    <span style="font-size: 0.85em; color: #666;">
+                                        PageRank: {{ "%.2f"|format(source.pagerank * 100) }}%
+                                    </span>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="empty-state">
+                        <p>No incoming links yet.</p>
+                        <p style="font-size: 0.9em; margin-top: 10px;">
+                            This blogger hasn't been linked by anyone. Encourage other bloggers to link here!
+                        </p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card" style="margin-top: 30px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+            <h2 style="color: white;">💡 Link Strategy Tips</h2>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin-top: 20px;">
+                <div>
+                    <h3 style="font-size: 1.1em; margin-bottom: 10px;">Quality over Quantity</h3>
+                    <p style="font-size: 0.9em; opacity: 0.9;">
+                        Links from high-PageRank bloggers are worth more than many links from low-ranked ones.
+                    </p>
+                </div>
+                <div>
+                    <h3 style="font-size: 1.1em; margin-bottom: 10px;">Natural Linking</h3>
+                    <p style="font-size: 0.9em; opacity: 0.9;">
+                        Link to relevant, high-quality content that adds value to your readers.
+                    </p>
+                </div>
+                <div>
+                    <h3 style="font-size: 1.1em; margin-bottom: 10px;">Network Building</h3>
+                    <p style="font-size: 0.9em; opacity: 0.9;">
+                        Building relationships with influential bloggers can boost your PageRank significantly.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function toggleLink(fromId, toId, element) {
+            // Create form data
+            const formData = new FormData();
+            formData.append('from_id', fromId);
+            formData.append('to_id', toId);
+
+            // Send AJAX request
+            fetch('/toggle_link', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Toggle active class
+                    element.classList.toggle('active');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Failed to toggle link. Please try again.');
+            });
+        }
+    </script>
+</body>
+</html>

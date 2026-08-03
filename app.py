@@ -268,37 +268,50 @@ def save_data(data):
     with open(DATA_FILE, 'w') as f:
         json.dump(data, f, indent=2)
 
-def calculate_pagerank(bloggers, damping_factor=0.85, iterations=30):
-    """Calculate PageRank for all bloggers"""
+def calculate_pagerank(bloggers, damping_factor=0.85, max_iterations=100, tolerance=1e-8):
+    """Calculate PageRank for all bloggers using power iteration.
+
+    PR(A) = (1 - d) / N + d * (sum of PR(T) / C(T) for every T linking to A
+                               + sum of PR(D) / N for every dangling D)
+
+    A "dangling" blogger has no outgoing links. Its rank is spread evenly
+    over everyone, so the total rank always stays 1.0 instead of leaking away.
+    Links to unknown ids and self-links are ignored. Iteration stops when the
+    total change between rounds drops below `tolerance`.
+    """
     n = len(bloggers)
     if n == 0:
         return bloggers
-    
-    # Initialize PageRank
+
+    ids = {b['id'] for b in bloggers}
+    # Clean outgoing links once: known targets only, no self-links, no duplicates.
+    out_links = {
+        b['id']: sorted({t for t in b['links_to'] if t in ids and t != b['id']})
+        for b in bloggers
+    }
+    incoming = {i: [] for i in ids}
+    for source, targets in out_links.items():
+        for target in targets:
+            incoming[target].append(source)
+
+    ranks = {i: 1.0 / n for i in ids}
+    for _ in range(max_iterations):
+        dangling_sum = sum(ranks[i] for i in ids if not out_links[i])
+        base = (1 - damping_factor) / n + damping_factor * dangling_sum / n
+        new_ranks = {
+            i: base + damping_factor * sum(ranks[s] / len(out_links[s]) for s in incoming[i])
+            for i in ids
+        }
+        delta = sum(abs(new_ranks[i] - ranks[i]) for i in ids)
+        ranks = new_ranks
+        if delta < tolerance:
+            break
+
     for blogger in bloggers:
-        blogger['pagerank'] = 1.0 / n
-    
-    # Iterate to convergence
-    for _ in range(iterations):
-        new_ranks = []
-        
-        for blogger in bloggers:
-            rank = (1 - damping_factor) / n
-            
-            # Sum contributions from incoming links
-            for other in bloggers:
-                if blogger['id'] in other['links_to']:
-                    out_links = len(other['links_to']) if other['links_to'] else 1
-                    rank += damping_factor * (other['pagerank'] / out_links)
-            
-            new_ranks.append(rank)
-        
-        # Update ranks
-        for i, blogger in enumerate(bloggers):
-            blogger['pagerank'] = new_ranks[i]
-    
-    # Sort by PageRank
-    bloggers.sort(key=lambda x: x['pagerank'], reverse=True)
+        blogger['pagerank'] = ranks[blogger['id']]
+
+    # Highest rank first; ties broken by id so the order is stable.
+    bloggers.sort(key=lambda x: (-x['pagerank'], x['id']))
     return bloggers
 
 def get_incoming_links(blogger_id, bloggers):

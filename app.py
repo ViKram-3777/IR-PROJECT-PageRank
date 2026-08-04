@@ -1,16 +1,20 @@
-# app.py
-from flask import Flask, render_template, request, jsonify, redirect, url_for
+"""PageRank Blogger Ranking System: a Flask app that ranks blogs by link influence."""
 import json
 import os
+import tempfile
+
+from flask import Flask, render_template, request, jsonify, redirect, url_for
 
 app = Flask(__name__)
 
-# File to store blogger data
-DATA_FILE = 'bloggers_data.json'
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
-# Initialize data file if it doesn't exist
-if not os.path.exists(DATA_FILE):
-    initial_data = {
+# Runtime data file. It is created from SEED_DATA on first run and is not
+# tracked in git. Set PAGERANK_DATA_FILE to use a different location.
+DATA_FILE = os.environ.get('PAGERANK_DATA_FILE', os.path.join(BASE_DIR, 'bloggers_data.json'))
+
+# Starting network of 30 tech blogs used the first time the app runs.
+SEED_DATA = {
     'bloggers': [
         {
             'id': 1,
@@ -255,18 +259,33 @@ if not os.path.exists(DATA_FILE):
     ]
 
     }
-    with open(DATA_FILE, 'w') as f:
-        json.dump(initial_data, f, indent=2)
+
+
+def ensure_data_file():
+    """Create the data file from SEED_DATA if it does not exist yet."""
+    if not os.path.exists(DATA_FILE):
+        save_data(json.loads(json.dumps(SEED_DATA)))  # deep copy
+
 
 def load_data():
-    """Load blogger data from JSON file"""
-    with open(DATA_FILE, 'r') as f:
+    """Load blogger data from the JSON file."""
+    ensure_data_file()
+    with open(DATA_FILE, 'r', encoding='utf-8') as f:
         return json.load(f)
 
+
 def save_data(data):
-    """Save blogger data to JSON file"""
-    with open(DATA_FILE, 'w') as f:
-        json.dump(data, f, indent=2)
+    """Save blogger data atomically, so a crash mid-write cannot corrupt the file."""
+    directory = os.path.dirname(DATA_FILE) or '.'
+    fd, tmp_path = tempfile.mkstemp(dir=directory, suffix='.tmp')
+    try:
+        with os.fdopen(fd, 'w', encoding='utf-8') as f:
+            json.dump(data, f, indent=2)
+        os.replace(tmp_path, DATA_FILE)
+    except BaseException:
+        os.remove(tmp_path)
+        raise
+
 
 def calculate_pagerank(bloggers, damping_factor=0.85, max_iterations=100, tolerance=1e-8):
     """Calculate PageRank for all bloggers using power iteration.
@@ -388,12 +407,20 @@ def remove_blogger(blogger_id):
 @app.route('/toggle_link', methods=['POST'])
 def toggle_link():
     """Toggle a link between two bloggers"""
-    from_id = int(request.form.get('from_id'))
-    to_id = int(request.form.get('to_id'))
-    
+    try:
+        from_id = int(request.form.get('from_id', ''))
+        to_id = int(request.form.get('to_id', ''))
+    except ValueError:
+        return jsonify({'error': 'from_id and to_id must be integers'}), 400
+    if from_id == to_id:
+        return jsonify({'error': 'A blogger cannot link to itself'}), 400
+
     data = load_data()
     bloggers = data['bloggers']
-    
+    ids = {b['id'] for b in bloggers}
+    if from_id not in ids or to_id not in ids:
+        return jsonify({'error': 'Blogger not found'}), 404
+
     # Find the blogger
     for blogger in bloggers:
         if blogger['id'] == from_id:
@@ -409,8 +436,13 @@ def toggle_link():
 @app.route('/calculate_pagerank', methods=['POST'])
 def calc_pagerank():
     """Calculate PageRank for all bloggers"""
-    damping_factor = float(request.form.get('damping_factor', 0.85))
-    
+    try:
+        damping_factor = float(request.form.get('damping_factor', 0.85))
+    except ValueError:
+        return jsonify({'error': 'damping_factor must be a number'}), 400
+    if not 0 < damping_factor < 1:
+        return jsonify({'error': 'damping_factor must be between 0 and 1'}), 400
+
     data = load_data()
     bloggers = data['bloggers']
     
@@ -453,4 +485,6 @@ def blogger_details(blogger_id):
                          all_bloggers=bloggers)
 
 if __name__ == '__main__':
-    app.run(debug=True, port=5000)
+    # Debug mode is off unless FLASK_DEBUG=1 is set.
+    app.run(debug=os.environ.get('FLASK_DEBUG') == '1',
+            port=int(os.environ.get('PORT', 5000)))

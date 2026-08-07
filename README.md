@@ -1,238 +1,123 @@
-# requirements.txt
-Flask==3.0.0
-Werkzeug==3.0.1
-
-# ========================================
-# README.md
-# ========================================
-
 # PageRank Blogger Ranking System
 
-A Flask-based web application that implements Google's PageRank algorithm to rank bloggers based on their link network influence.
+![tests](https://github.com/ViKram-3777/IR-PROJECT-PageRank/actions/workflows/tests.yml/badge.svg)
 
-## Features
+An Information Retrieval course project: a Flask web app that ranks a network of
+blogs by link influence using the PageRank algorithm, implemented from scratch
+(no graph libraries).
 
-- **Add/Remove Bloggers**: Manage your blogger database with name, URL, and category
-- **Link Management**: Define relationships between bloggers (who links to whom)
-- **PageRank Calculation**: Calculate influence scores using the PageRank algorithm
-- **Adjustable Damping Factor**: Customize the algorithm parameters (default: 0.85)
-- **Network Statistics**: View total bloggers, links, and average connections
-- **Beautiful UI**: Modern, responsive design with gradient backgrounds
-- **Persistent Storage**: Data saved in JSON format
+You can add or remove blogs, choose who links to whom, change the damping factor,
+and recompute the ranking.
 
-## Project Structure
+## What it does
+
+- **Ranks blogs with PageRank**, using power iteration until the ranks stop changing.
+- **Handles dangling blogs** (blogs with no outgoing links) correctly, so the ranks always add up to 1.
+- **Edits the link graph** from the browser: add or remove blogs and toggle links between them.
+- **Adjustable damping factor** (0–1, default 0.85).
+- **Validates input**: bad IDs, self-links and out-of-range damping factors get a clear 400/404 error instead of a crash.
+- **Stores data in a JSON file**, written atomically so a crash cannot corrupt it.
+
+## The algorithm
+
+For a network of N blogs and damping factor d:
 
 ```
-blogger-pagerank/
-│
-├── app.py                      # Main Flask application
-├── requirements.txt            # Python dependencies
-├── bloggers_data.json         # Data storage (auto-created)
-│
-└── templates/
-    ├── index.html             # Main page with rankings
-    └── blogger_details.html   # Link management page
+PR(A) = (1 - d) / N  +  d × ( Σ PR(T) / C(T)  +  Σ PR(D) / N )
+                             T links to A        D is dangling
 ```
 
-## Installation
+- `C(T)` is the number of distinct blogs that T links to.
+- A **dangling** blog links to nobody. Its rank is spread evenly across all blogs (the "random jump"). Without this, rank leaks out of the network and the scores no longer add up to 1.
+- Self-links, duplicate links and links to deleted blogs are ignored.
+- Iteration stops when the total change between rounds is below `1e-8` (at most 100 rounds).
 
-1. **Clone or create the project directory**:
+The code is `calculate_pagerank()` in [app.py](app.py). The tests in
+[tests/test_pagerank.py](tests/test_pagerank.py) check it against values worked out by hand.
+
+### Result on the sample network
+
+The app starts with 30 tech blogs and 144 links. With d = 0.85:
+
+| Rank | Blog | PageRank | Incoming links |
+|---|---|---|---|
+| 1 | The Verge | 4.84% | 7 |
+| 2 | TechRadar | 4.29% | 6 |
+| 3 | TechCrunch | 4.19% | 6 |
+| 4 | Codrops | 4.11% | 6 |
+| 5 | VentureBeat | 3.89% | 6 |
+
+TechRadar, TechCrunch, Codrops and VentureBeat all have 6 incoming links but different
+scores. PageRank counts *who* links to you, not just *how many*.
+
+## Run it
+
+Requires Python 3.10 or later.
+
 ```bash
-mkdir blogger-pagerank
-cd blogger-pagerank
-```
-
-2. **Create the files**:
-   - Copy `app.py` content
-   - Create `templates` folder
-   - Copy `index.html` into `templates/`
-   - Copy `blogger_details.html` into `templates/`
-   - Create `requirements.txt`
-
-3. **Set up virtual environment** (recommended):
-```bash
+git clone https://github.com/ViKram-3777/IR-PROJECT-PageRank.git
+cd IR-PROJECT-PageRank
 python -m venv venv
-
-# On Windows:
-venv\Scripts\activate
-
-# On macOS/Linux:
-source venv/bin/activate
-```
-
-4. **Install dependencies**:
-```bash
+venv\Scripts\activate          # macOS/Linux: source venv/bin/activate
 pip install -r requirements.txt
-```
-
-## Running the Application
-
-1. **Start the Flask server**:
-```bash
 python app.py
 ```
 
-2. **Open your browser** and navigate to:
-```
-http://localhost:5000
-```
+Open http://localhost:5000.
 
-## Usage Guide
+The first run creates `bloggers_data.json` from the sample network in `app.py`.
+Delete that file to start over.
 
-### Adding Bloggers
+Optional settings:
 
-1. Use the "Add New Blogger" form on the left sidebar
-2. Enter blogger name, website URL, and category
-3. Click "Add Blogger"
+| Variable | Default | Purpose |
+|---|---|---|
+| `PORT` | `5000` | Port to run on |
+| `FLASK_DEBUG` | off | Set to `1` for debug mode (local development only) |
+| `PAGERANK_DATA_FILE` | `bloggers_data.json` | Where to store the data |
 
-### Managing Links
+## Tests
 
-1. Click "Manage Links" button next to any blogger
-2. Click on blogger names to toggle outgoing links
-3. View incoming links in the right panel
-4. Links update in real-time
-
-### Calculating PageRank
-
-1. Adjust the damping factor slider (optional)
-2. Click "Calculate PageRank" button
-3. Rankings will update based on link network
-4. Higher PageRank = more influential
-
-### Understanding Results
-
-- **Rank 1-3**: Medal-colored badges (gold, silver, bronze)
-- **PageRank Score**: Shown as percentage (higher is better)
-- **Outgoing Links**: Number of blogs this blogger links to
-- **Incoming Links**: Number of blogs linking to this blogger
-
-## PageRank Algorithm
-
-The system implements the classic PageRank formula:
-
-```
-PR(A) = (1-d)/N + d × Σ(PR(Ti)/C(Ti))
-```
-
-Where:
-- `PR(A)` = PageRank of blogger A
-- `d` = Damping factor (default 0.85)
-- `N` = Total number of bloggers
-- `PR(Ti)` = PageRank of blogger i linking to A
-- `C(Ti)` = Number of outgoing links from blogger i
-
-### Key Concepts
-
-1. **Damping Factor**: Probability of following a link (vs. random jump)
-2. **Link Quality**: Links from high-ranked bloggers count more
-3. **Iteration**: Runs 30 iterations to converge to stable rankings
-4. **Network Effect**: Your rank depends on who links to you
-
-## API Endpoints
-
-- `GET /` - Main page with rankings
-- `POST /add_blogger` - Add new blogger
-- `POST /remove_blogger/<id>` - Remove blogger
-- `POST /toggle_link` - Toggle link between bloggers
-- `POST /calculate_pagerank` - Calculate rankings
-- `POST /reset_pagerank` - Reset all rankings
-- `GET /blogger/<id>` - Link management page
-
-## Data Storage
-
-Data is stored in `bloggers_data.json` with the following structure:
-
-```json
-{
-  "bloggers": [
-    {
-      "id": 1,
-      "name": "Blogger Name",
-      "url": "https://example.com",
-      "category": "Technology",
-      "links_to": [2, 3],
-      "pagerank": 0.25
-    }
-  ]
-}
-```
-
-## Customization
-
-### Change Port
-Edit `app.py` line:
-```python
-app.run(debug=True, port=5000)  # Change 5000 to your port
-```
-
-### Modify Default Bloggers
-Edit the `initial_data` dictionary in `app.py`
-
-### Adjust Iterations
-Edit the `iterations` parameter in `calculate_pagerank()` function (default: 30)
-
-### Styling
-Edit the `<style>` section in template files to customize appearance
-
-## Use Cases
-
-1. **Blogger Network Analysis**: Understand influence in your niche
-2. **Link Building Strategy**: Identify high-value linking opportunities
-3. **Content Partnership**: Find influential bloggers to collaborate with
-4. **SEO Research**: Analyze link equity distribution
-5. **Educational**: Learn how PageRank algorithm works
-
-## Future Enhancements
-
-- [ ] Web scraping to auto-detect links
-- [ ] RSS feed integration
-- [ ] Export rankings to CSV/PDF
-- [ ] Network visualization with graphs
-- [ ] Historical PageRank tracking
-- [ ] Multi-user support with authentication
-- [ ] REST API for external integrations
-- [ ] Batch import/export functionality
-
-## Troubleshooting
-
-**Port already in use**:
 ```bash
-# Change port in app.py or kill existing process
+pip install -r requirements-dev.txt
+pytest
 ```
 
-**Module not found**:
-```bash
-pip install -r requirements.txt
+20 tests cover the algorithm (hand-computed values, dangling blogs, ranks summing to 1,
+ignored bad links) and the routes (adding, removing, linking, input validation).
+GitHub Actions runs them on every push.
+
+## Routes
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/` | Rankings and network stats |
+| GET | `/blogger/<id>` | Manage one blog's links |
+| POST | `/add_blogger` | Add a blog (`name`, `url`, `category`) |
+| POST | `/remove_blogger/<id>` | Remove a blog and every link to it |
+| POST | `/toggle_link` | Add or remove a link (`from_id`, `to_id`) |
+| POST | `/calculate_pagerank` | Recompute ranks (`damping_factor`) |
+| POST | `/reset_pagerank` | Reset all ranks to 1/N |
+
+## Project structure
+
+```
+app.py                  Flask app, sample data and the PageRank implementation
+templates/
+  index.html            Rankings page
+  blogger_details.html  Link management page
+tests/
+  test_pagerank.py      Algorithm tests
+  test_routes.py        Route tests
+.github/workflows/      CI: runs pytest on every push
 ```
 
-**Data file corrupted**:
-```bash
-# Delete bloggers_data.json and restart app
-rm bloggers_data.json
-python app.py
-```
+## Limitations
 
-## Technical Stack
-
-- **Backend**: Flask (Python)
-- **Frontend**: HTML5, CSS3, Vanilla JavaScript
-- **Storage**: JSON file-based
-- **Algorithm**: PageRank implementation
+- A single JSON file is used as storage, so it is meant for one user at a time.
+- The links between the sample blogs are made up for demonstration. They are not scraped from the real sites.
+- The pages have no login or CSRF protection, so run it locally only.
 
 ## License
 
-MIT License - Feel free to use and modify for your projects
-
-## Contributing
-
-Contributions welcome! Feel free to submit issues and pull requests.
-
-## Author
-
-Created as an educational project to demonstrate PageRank algorithm implementation.
-
-## Acknowledgments
-
-- Google's original PageRank paper by Larry Page and Sergey Brin
-- Flask documentation and community
-- PageRank algorithm research and implementations
+MIT. See [LICENSE](LICENSE).

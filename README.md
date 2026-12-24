@@ -1,6 +1,5 @@
 # PageRank Blogger Ranking System
 
-![tests](https://github.com/ViKram-3777/IR-PROJECT-PageRank/actions/workflows/tests.yml/badge.svg)
 
 An Information Retrieval course project: a Flask web app that ranks a network of
 blogs by link influence using the PageRank algorithm, implemented from scratch
